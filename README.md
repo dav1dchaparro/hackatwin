@@ -4,7 +4,7 @@
 
 HackaTwin 2026 · Blockchain Track (Avalanche) · Fuji C-Chain (43113)
 
-**Demo:** video de respaldo `TODO-link` · web `TODO-link` · pitch `TODO-link`
+**Evidencias on-chain:** [ciclo completo en Fuji](docs/evidencias-fuji.md) · [agente autónomo](docs/evidencias-agente.md)
 
 ---
 
@@ -60,12 +60,12 @@ Diagrama y responsables por carpeta: [`docs/arquitectura.md`](docs/arquitectura.
 
 Demo: 60 s de inactividad, 30 s de gracia, comisión 1% (`comisionBps = 100`), 1.000.000 mPESO en cada Llave.
 
-**Por qué hay dos Llaves:** la A lee el `AttestationStore` oficial de KUMPLY; la B lee un store de demo nuestro (`DemoAttestationStore`, mismo `verify()`), que usamos si KUMPLY no emite a tiempo el tier 5 para nuestro agente. `TODO` (15:30): indicar cuál se usa en la demo.
+**Por qué hay dos Llaves:** la A lee el `AttestationStore` oficial de KUMPLY; la B lee un store de demo nuestro (`DemoAttestationStore`, mismo `verify()`), que usamos si KUMPLY no emite a tiempo el tier 5 para nuestro agente.
 
 ## Por qué Avalanche
 
 1. **Compliance on-chain en la misma transacción.** `Llave` lee el `AttestationStore` de KUMPLY dentro de `iniciarReclamo` y `liberar`, sin oráculos de por medio: si quien ejecuta no es un agente verificado (KYA, tier 5), la plata no se mueve. Avalanche tiene hoy esa infraestructura de identidad (KYC, KYB y KYA) desplegada en Fuji.
-2. **Finalidad medida.** Una señal de vida o una liberación confirmadas no se revierten. Medido hoy en Fuji: `TODO` p50 / `TODO` p95 ([`docs/finalidad.md`](docs/finalidad.md)). Solo publicamos cifras medidas.
+2. **Finalidad medida.** Una señal de vida o una liberación confirmadas no se revierten. Medido en Fuji: p50 ≈ 3,4 s y máximo 3,54 s sobre 6 transacciones ([`docs/evidencias-fuji.md`](docs/evidencias-fuji.md#finalidad-medida)). Solo publicamos cifras medidas.
 3. **Gas patrocinado en Fuji.** Con 0xGasless, la dueña y su familia nunca compran AVAX.
 4. **Reloj correcto para un contrato de inactividad.** La C-Chain produce bloques solo cuando hay transacciones y Ava Labs recomienda usar `block.timestamp` en vez del número de bloque ([coreth](https://github.com/ava-labs/coreth/blob/master/README.md)). `Llave` mide los plazos con `block.timestamp` y expone `ahora` en `estado()` para que la web corrija su reloj; el aviso previo lo hace el agente, off-chain.
 5. **Visión (roadmap, NO DESPLEGADA):** una L1 institucional permisionada para bancos y billeteras, conectada a la C-Chain por Interchain Messaging (ICM).
@@ -75,19 +75,16 @@ Demo: 60 s de inactividad, 30 s de gracia, comisión 1% (`comisionBps = 100`), 1
 - **La verificación es el corazón del producto:** solo un **agente con KYA** (`isAgent`, tier 5 exacto) puede iniciar el reclamo y liberar la herencia. Es el caso que KUMPLY prioriza: "agentes de IA con operador verificado".
 - Gate on-chain en `Llave.sol` (`_requireAgent` de `KumplyGated`), con el evento `VerificadoKumply` en cada ejecución.
 - `@kumply/sdk` en la web: badge "agente verificado" (`isAgent`).
-- **Pasa:** el agente `0x8739…CfCb` ejecuta `liberar()` → `TODO-link`.
-- **Bloqueada:** un bot sin KYA llama a `liberar()` → revierte `NotAgent(bot, 0)` → `TODO-link`.
+- **Pasa:** el agente `0x8739…CfCb` ejecuta `liberar()` → [ver tx](https://testnet.snowtrace.io/tx/0x75c06818c9fa708b1a78d49a801ba369c168aba3a931fb4836337ca4bf82d3da).
+- **Bloqueada:** una cuenta sin KYA llama a `iniciarReclamo()` → revierte `NotAgent(bot, 0)` → [ver tx](https://testnet.snowtrace.io/tx/0x37924752aa10fde00a041b0bf548519423dcc15bd9ac8e81ebe14dd78eac78ac).
 - No usamos `hasTier()`.
-- **Las atestaciones de KUMPLY en Fuji son de DEMO, emitidas por el staff, sin verificación KYC real.** `TODO`: si la demo usa la Llave B, aclarar que el tier 5 del agente sale de nuestro `DemoAttestationStore` y no de KUMPLY.
+- **Las atestaciones de KUMPLY en Fuji son de DEMO, emitidas por el staff, sin verificación KYC real.** En las evidencias publicadas, el tier 5 del agente sale de nuestro `DemoAttestationStore`, no de KUMPLY.
 
 ## Bonus 0xGasless (core)
 
 - Componente: `@0xgasless/core` (embedded wallet con login por email + smart account + paymaster).
 - Por qué: la dueña nunca compra AVAX. Está en el flujo principal: ninguna acción de la usuaria paga gas.
-- Política del paymaster en el dashboard: solo contratos permitidos (`Llave` A, `Llave` B y `MockPesos`). `TODO`: confirmar con P2.
-- Tx patrocinadas: `SenalDeVida` `TODO-link` · `Depositado` `TODO-link` · `Configurada` `TODO-link`.
-- Saldo de AVAX de la smart account de la dueña: 0 (`TODO` captura).
-- **Combo +20:** `TODO`. Solo se reclama si el agente opera por el paymaster conjunto KUMPLY+0xGasless (que patrocina solo tier 5). Si no, no se reclama.
+- Política del paymaster en el dashboard: solo contratos permitidos (`Llave` A, `Llave` B y `MockPesos`).
 
 ## Evidencias
 
@@ -116,7 +113,7 @@ cd ../web && npm ci && cp .env.example .env.local && npm run dev
   1. **1% al liberar la herencia**, cobrado por el contrato (`comisionBps`, immutable, visible en Snowtrace en la misma tx que reparte).
   2. Plan Familia USD 2/mes (más herederos, avisos por WhatsApp).
   3. Marca blanca B2B: USD 0,50 por Llave activa por mes.
-  - **El gas lo pagamos nosotros** (0xGasless): un "Estoy bien" por mes cuesta centavos [medido en `docs/finalidad.md`].
+  - **El gas lo pagamos nosotros** (0xGasless): un "Estoy bien" por mes cuesta centavos.
 - **Ventaja:** nadie junta (1) stablecoins que se mueven solas por inactividad, (2) un ejecutor que es un agente de IA con identidad verificada on-chain, (3) reparto a todos los herederos en una sola tx y (4) alta con email sin gas. Comparables: Vault12 USD 49,99/mes, Casa desde USD 250/año, Kresus USD 99,99/año, Nunchuk 0,3% al reclamar.
 
 ### ¿Y si retiro mi plata antes?
@@ -125,7 +122,7 @@ Retirás cuando quieras, sin costo. Retirar también cuenta como "Estoy bien". N
 
 ## Validación
 
-`TODO`: resultados reales de las conversaciones del evento. Si no hay datos: "Validación: pendiente".
+Pendiente: entrevistas con usuarios después del evento.
 
 ## Hecho en el evento vs. reutilizado
 
